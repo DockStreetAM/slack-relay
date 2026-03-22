@@ -1,0 +1,55 @@
+# Slack Relay — Route Configuration
+#
+# Each route matches Slack events and forwards them to a webhook.
+#
+# Condition types:
+#   app_mention         — Bot was @mentioned
+#   bot_thread_reply    — Reply in a thread where a tracked bot has posted
+#                         Requires: bot_user_ids (list of Slack user IDs)
+#   message_contains    — Message text matches a regex pattern
+#                         Requires: pattern (regex string, case-insensitive)
+#   block_action        — Slack Block Kit interactive payload (button clicks, etc.)
+#   any_message         — All channel messages (use sparingly)
+#
+# Webhook options:
+#   url         — Target HTTP endpoint (required)
+#   secret_env  — Env var name containing a shared secret (sent as X-Webhook-Secret header)
+#
+# To apply changes: POST /reload or redeploy.
+
+routes:
+  # Forward @mentions to n8n for agent dispatch
+  - name: agent-mentions
+    description: "Bot @mentions → n8n"
+    condition:
+      type: app_mention
+    webhook:
+      url: https://your-n8n.example.com/webhook/slack-events
+
+  # Forward thread replies in bot-active threads
+  - name: agent-thread-replies
+    description: "Replies in bot threads → n8n"
+    condition:
+      type: bot_thread_reply
+      bot_user_ids:
+        - U0XXXXXXXXX   # replace with your bot user IDs
+        - U0YYYYYYYYY
+    webhook:
+      url: https://your-n8n.example.com/webhook/slack-events
+
+  # Forward approval button clicks
+  - name: approval-interactions
+    description: "Approval buttons → n8n"
+    condition:
+      type: block_action
+    webhook:
+      url: https://your-n8n.example.com/webhook/approval-response
+
+  # Example: trigger a Zapier zap on keyword match
+  # - name: zapier-onboarding
+  #   description: "New client onboarding messages → Zapier"
+  #   condition:
+  #     type: message_contains
+  #     pattern: "new client onboarding"
+  #   webhook:
+  #     url: https://hooks.zapier.com/hooks/catch/12345/abcdef/
